@@ -1,12 +1,12 @@
-﻿using System.Threading.Tasks;
+﻿using DojoDDD.Api.Helpers;
+using System.Threading.Tasks;
 
 namespace DojoDDD.Api.DojoDDD.Domain
-// Melhor prática seria trocar o namespace para ser o caminho correto.
 {
     public interface IOrdemCompraServico
     {
-        Task<string> ConsultarPorId(string id);
-        Task<bool> AlterarStatudOrdemDeCompraParaEmAnalise(string ordemDeCompraId);
-        Task<string> RegistrarOrdemCompra(string clienteId, int produtoId, int quantidadeCompra);
+        Task<Result<OrdemCompra>> ConsultarPorId(string id);
+        Task<Result<bool>> AlterarStatusOrdemDeCompraParaEmAnalise(string ordemDeCompraId);
+        Task<Result<string>> RegistrarOrdemCompra(string clienteId, int produtoId, int quantidadeCompra);
     }
 }

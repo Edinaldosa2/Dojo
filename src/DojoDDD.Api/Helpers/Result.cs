@@ -37,8 +37,8 @@ namespace DojoDDD.Api.Helpers
 
     public class Result<TValue> : Result
     {
-        private Result(string messages)
-            : base(messages)
+        private Result(string message)
+            : base(message)
         {
         }
 
@@ -47,7 +47,7 @@ namespace DojoDDD.Api.Helpers
         {
         }
 
-        public Result(TValue value)
+        private Result(TValue value)
         {
             Value = value;
         }
@@ -56,8 +56,8 @@ namespace DojoDDD.Api.Helpers
 
         public static Result<TValue> Ok(TValue value) => new Result<TValue>(value);
 
-        new public static Result<TValue> Fail(string messsage) => new Result<TValue>(messsage);
+        public new static Result<TValue> Fail(string message) => new Result<TValue>(message);
 
-        new public static Result<TValue> Fail(IEnumerable<string> messages) => new Result<TValue>(messages);
+        public new static Result<TValue> Fail(IEnumerable<string> messages) => new Result<TValue>(messages);
     }
 }

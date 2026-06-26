@@ -12,9 +12,4 @@
     <PackageReference Include="Swashbuckle.AspNetCore" Version="6.1.4" />
   </ItemGroup>
 
-  <ItemGroup>
-    <Folder Include="DojoDDD.Domain\Models\Clientes\Servico\Interface\" />
-    <Folder Include="DojoDDD.Domain\Models\Produtos\Servico\" />
-  </ItemGroup>
-
 </Project>

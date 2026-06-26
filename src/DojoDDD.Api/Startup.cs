@@ -1,5 +1,6 @@
 ﻿using DojoDDD.Api.DojoDDD.Domain;
 using DojoDDD.Api.DojoDDD.Domain.Models.Clientes;
+using DojoDDD.Api.DojoDDD.Domain.Models.Produtos;
 using DojoDDD.Api.Infrastructure;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
@@ -19,25 +20,24 @@ namespace DojoDDD.Api
 
         public IConfiguration Configuration { get; }
 
-        // This method gets called by the runtime. Use this method to add services to the container.
         public void ConfigureServices(IServiceCollection services)
         {
             services.AddLogging();
 
             services.AddSingleton<DataStore>();
-            //services.AddTransient<IClienteServico, ClienteServico>(); Criar o do serviço
+
             services.AddTransient<IClienteRepositorio, ClienteRepositorio>();
             services.AddTransient<IProdutoRepositorio, ProdutoRepositorio>();
-            //services.AddTransient<IProdutoServico, ProdutoServico>(); Criar o do serviço
-            services.AddTransient<IOrdemCompraServico, OrdemCompraServico>();
             services.AddTransient<IOrdemCompraRepositorio, OrdemCompraRepositorio>();
+
+            services.AddTransient<IClienteServico, ClienteServico>();
+            services.AddTransient<IProdutoServico, ProdutoServico>();
+            services.AddTransient<IOrdemCompraServico, OrdemCompraServico>();
 
             services.AddMvc().SetCompatibilityVersion(CompatibilityVersion.Version_2_1);
             services.AddSwaggerGen();
-            // Swagger adicionado para melhor visualização
         }
 
-        // This method gets called by the runtime. Use this method to configure the HTTP request pipeline.
         public void Configure(IApplicationBuilder app, IHostingEnvironment env)
         {
             if (env.IsDevelopment())
@@ -45,10 +45,9 @@ namespace DojoDDD.Api
                 app.UseDeveloperExceptionPage();
             }
 
-            app.UseMvc();
             app.UseSwagger();
-            app.UseSwaggerUI(x=> { x.SwaggerEndpoint("/swagger/v1/swagger.json", "Dojo API V1"); });
-            // Swagger adicionado para melhor visualização             
+            app.UseSwaggerUI(x => x.SwaggerEndpoint("/swagger/v1/swagger.json", "Dojo API V1"));
+            app.UseMvc();
         }
     }
 }

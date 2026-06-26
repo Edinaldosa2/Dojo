@@ -3,7 +3,6 @@ using System;
 using System.Threading.Tasks;
 
 namespace DojoDDD.Api.DojoDDD.Domain
-// Melhor prática seria trocar o namespace para ser o caminho correto.
 {
     public class OrdemCompraRepositorio : IOrdemCompraRepositorio
     {
@@ -14,26 +13,39 @@ namespace DojoDDD.Api.DojoDDD.Domain
             _dataStore = dataStore;
         }
 
-        public Task<bool> AlterarOrdemCompra(OrdemCompra ordemCompra)
-        {
-            throw new NotImplementedException();
-        }
-
         public Task<bool> AlterarOrdemCompra(string ordemId, OrdemCompraStatus novoOrdemCompraStatus)
         {
-            throw new NotImplementedException();
+            lock (_dataStore.SyncRoot)
+            {
+                var ordemCompra = _dataStore.OrdensCompras.Find(x =>
+                    x.Id.Equals(ordemId, StringComparison.InvariantCultureIgnoreCase));
+
+                if (ordemCompra == null)
+                    return Task.FromResult(false);
+
+                ordemCompra.Status = novoOrdemCompraStatus;
+                return Task.FromResult(true);
+            }
         }
 
-        public async Task<string> ConsultarPorId(string id)
+        public Task<OrdemCompra> ConsultarPorId(string id)
         {
-            var ordemCompra = await Task.FromResult(_dataStore.OrdensCompras.Find(x => x.Id.Equals(id, StringComparison.InvariantCultureIgnoreCase))).ConfigureAwait(false);
-            return ordemCompra.Id;
+            lock (_dataStore.SyncRoot)
+            {
+                var ordemCompra = _dataStore.OrdensCompras.Find(x =>
+                    x.Id.Equals(id, StringComparison.InvariantCultureIgnoreCase));
+
+                return Task.FromResult(ordemCompra);
+            }
         }
 
-        public async Task<string> RegistrarOrdemCompra(OrdemCompra ordemCompra)
+        public Task<string> RegistrarOrdemCompra(OrdemCompra ordemCompra)
         {
-            await Task.Run(() => _dataStore.OrdensCompras.Add(ordemCompra)).ConfigureAwait(false);
-            return ordemCompra.Id;
+            lock (_dataStore.SyncRoot)
+            {
+                _dataStore.OrdensCompras.Add(ordemCompra);
+                return Task.FromResult(ordemCompra.Id);
+            }
         }
     }
 }
