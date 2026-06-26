@@ -8,10 +8,15 @@ namespace DojoDDD.Api.Infrastructure
 {
     public class DataStore
     {
-        public List<OrdemCompra> OrdensCompras { get; set; } = new List<OrdemCompra>();
+        private readonly object _syncRoot = new object();
 
-        public List<Cliente> Clientes { get; set; }
-        public List<Produto> Produtos { get; set; }
+        public object SyncRoot => _syncRoot;
+
+        public List<OrdemCompra> OrdensCompras { get; } = new List<OrdemCompra>();
+
+        public List<Cliente> Clientes { get; private set; }
+
+        public List<Produto> Produtos { get; private set; }
 
         public DataStore()
         {
@@ -33,7 +38,7 @@ namespace DojoDDD.Api.Infrastructure
                 .RuleFor(s => s.Descricao, f => f.Commerce.ProductName())
                 .RuleFor(s => s.Estoque, 1000)
                 .RuleFor(s => s.ValorMinimoDeCompra, 500)
-                .RuleFor(s => s.PrecoUnitario, f => f.Commerce.Price(1, 100, 2))
+                .RuleFor(s => s.PrecoUnitario, f => f.Random.Decimal(1, 100))
                 .Generate(5)
                 .ToList();
         }

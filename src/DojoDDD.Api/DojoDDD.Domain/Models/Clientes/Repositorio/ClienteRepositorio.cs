@@ -1,10 +1,10 @@
 ﻿using DojoDDD.Api.DojoDDD.Domain.Models.Clientes;
 using DojoDDD.Api.Infrastructure;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 
-namespace DojoDDD.Api.DojoDDD.Domain
-// Melhor prática seria trocar o namespace para ser o caminho correto.
+namespace DojoDDD.Api.DojoDDD.Domain.Models.Clientes
 {
     public class ClienteRepositorio : IClienteRepositorio
     {
@@ -15,13 +15,33 @@ namespace DojoDDD.Api.DojoDDD.Domain
             _dataStore = dataStore;
         }
 
-        public async Task<Cliente> ConsultarPorId(string id)
+        public Task<Cliente> ConsultarPorId(string id)
         {
-            var cliente = _dataStore.Clientes.Find(x => x.Id.Equals(id));
-            return await Task.FromResult(cliente).ConfigureAwait(false);
+            lock (_dataStore.SyncRoot)
+            {
+                var cliente = _dataStore.Clientes.Find(x => x.Id == id);
+                return Task.FromResult(cliente);
+            }
         }
 
-        public async Task<IEnumerable<Cliente>> ConsultarTodosCliente() 
-            => await Task.FromResult(_dataStore.Clientes).ConfigureAwait(false);
+        public Task<IEnumerable<Cliente>> ConsultarTodosCliente()
+        {
+            lock (_dataStore.SyncRoot)
+            {
+                return Task.FromResult<IEnumerable<Cliente>>(_dataStore.Clientes.ToList());
+            }
+        }
+
+        public Task Atualizar(Cliente cliente)
+        {
+            lock (_dataStore.SyncRoot)
+            {
+                var index = _dataStore.Clientes.FindIndex(x => x.Id == cliente.Id);
+                if (index >= 0)
+                    _dataStore.Clientes[index] = cliente;
+            }
+
+            return Task.CompletedTask;
+        }
     }
 }

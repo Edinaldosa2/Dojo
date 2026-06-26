@@ -1,7 +1,7 @@
 ﻿using DojoDDD.Api.DojoDDD.Domain;
+using DojoDDD.Api.Models;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
-using System;
 using System.Threading.Tasks;
 
 namespace DojoDDD.Api.Controllers
@@ -12,47 +12,50 @@ namespace DojoDDD.Api.Controllers
     {
         private readonly IOrdemCompraServico _ordemCompraServico;
 
-        //private readonly IOrdemCompraRepositorio _ordemCompraRepositorio;
-        // linha  Não é uma boa pratica colocar o repositório no controlador.
-
-        public OrdemCompraController(IOrdemCompraServico ordemCompraServico, IOrdemCompraRepositorio ordemCompraRepositorio)
+        public OrdemCompraController(IOrdemCompraServico ordemCompraServico)
         {
             _ordemCompraServico = ordemCompraServico;
-           // _ordemCompraRepositorio = ordemCompraRepositorio;
         }
 
-        [HttpGet]
-        [Route("{idOrdemCompra}")]//Alterando o padrão de nome GetById
-        [ProducesResponseType(StatusCodes.Status204NoContent)]
+        [HttpGet("{idOrdemCompra}", Name = "GetOrdemCompraById")]
+        [ProducesResponseType(typeof(OrdemCompra), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         public async Task<IActionResult> GetById([FromRoute] string idOrdemCompra)
         {
-            try
+            var result = await _ordemCompraServico.ConsultarPorId(idOrdemCompra).ConfigureAwait(false);
+
+            if (result.IsFailure)
             {
-               // var result = await _ordemCompraRepositorio.ConsultarPorId(idOrdemCompra);
-                var result = await _ordemCompraServico.ConsultarPorId(idOrdemCompra);
-                return Ok(result);
+                if (result.Messages.Contains("Ordem de compra não encontrada."))
+                    return NotFound(result.Messages);
+
+                return BadRequest(result.Messages);
             }
-            catch (Exception ex)
-            {
-                return BadRequest(new { message = ex.ToString() });
-            }
+
+            return Ok(result.Value);
         }
 
         [HttpPost]
-        [ProducesResponseType(StatusCodes.Status204NoContent)]
+        [ProducesResponseType(typeof(string), StatusCodes.Status201Created)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
-        public async Task<IActionResult> Post([FromBody] OrdemCompra ordemCompra)
+        public async Task<IActionResult> Post([FromBody] RegistrarOrdemCompraRequest request)
         {
-            try
-            {
-                var result = await _ordemCompraServico.RegistrarOrdemCompra(ordemCompra.ClienteId, ordemCompra.ProdutoId, ordemCompra.QuantidadeSolicitada);
-                return Created(string.Empty, result);
-            }
-            catch (Exception ex)
-            {
-                return BadRequest(new { message = ex.ToString() });
-            }
+            if (request == null)
+                return BadRequest(new[] { "Dados da ordem de compra são obrigatórios." });
+
+            var result = await _ordemCompraServico.RegistrarOrdemCompra(
+                request.ClienteId,
+                request.ProdutoId,
+                request.QuantidadeSolicitada).ConfigureAwait(false);
+
+            if (result.IsFailure)
+                return BadRequest(result.Messages);
+
+            return CreatedAtRoute(
+                routeName: "GetOrdemCompraById",
+                routeValues: new { idOrdemCompra = result.Value },
+                value: result.Value);
         }
     }
 }

@@ -1,7 +1,8 @@
 ﻿using DojoDDD.Api.DojoDDD.Domain;
+using DojoDDD.Api.DojoDDD.Domain.Models.Produtos;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
-using System;
+using System.Collections.Generic;
 using System.Threading.Tasks;
 
 namespace DojoDDD.Api.Controllers
@@ -10,51 +11,46 @@ namespace DojoDDD.Api.Controllers
     [Route("produtos")]
     public class ProdutoController : Controller
     {
-        private readonly IProdutoRepositorio _produtoRepositorio;
+        private readonly IProdutoServico _produtoServico;
 
-        public ProdutoController(IProdutoRepositorio produtoRepositorio)
+        public ProdutoController(IProdutoServico produtoServico)
         {
-            _produtoRepositorio = produtoRepositorio;
+            _produtoServico = produtoServico;
         }
 
-        [HttpGet]
-        [Route("")]
-        [ProducesResponseType(StatusCodes.Status204NoContent)]
+        [HttpGet("")]
+        [ProducesResponseType(typeof(IEnumerable<Produto>), StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         public async Task<IActionResult> Get()
         {
-            try
-            {
-                var clientes = await _produtoRepositorio.Consultar();
-                if (clientes == null)
-                    return NoContent();
+            var result = await _produtoServico.ConsultarTodos().ConfigureAwait(false);
 
-                return Ok(clientes);
-            }
-            catch (Exception ex)
-            {
-                return BadRequest(new { message = ex });
-            }
+            if (result.IsFailure)
+                return BadRequest(result.Messages);
+
+            return Ok(result.Value);
         }
 
-        [HttpGet]
-        [Route("{id}")]
-        [ProducesResponseType(StatusCodes.Status204NoContent)]
+        [HttpGet("{id}")]
+        [ProducesResponseType(typeof(Produto), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         public async Task<IActionResult> GetById([FromRoute] string id)
         {
-            try
-            {
-                var clientes = await _produtoRepositorio.ConsultarPorId(int.Parse(id)).ConfigureAwait(false);
-                if (clientes == null)
-                    return NoContent();
+            if (!int.TryParse(id, out var produtoId))
+                return BadRequest(new[] { "Identificador do produto é inválido." });
 
-                return Ok(clientes);
-            }
-            catch (Exception ex)
+            var result = await _produtoServico.ConsultarPorId(produtoId).ConfigureAwait(false);
+
+            if (result.IsFailure)
             {
-                return BadRequest(new { message = ex });
+                if (result.Messages.Contains("Produto não encontrado."))
+                    return NotFound(result.Messages);
+
+                return BadRequest(result.Messages);
             }
+
+            return Ok(result.Value);
         }
     }
 }

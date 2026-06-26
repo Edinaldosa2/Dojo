@@ -1,8 +1,6 @@
-﻿using DojoDDD.Api.DojoDDD.Domain;
-using DojoDDD.Api.DojoDDD.Domain.Models.Clientes;
+﻿using DojoDDD.Api.DojoDDD.Domain.Models.Clientes;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
-using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 
@@ -12,55 +10,45 @@ namespace DojoDDD.Api.Controllers
     [Route("clientes")]
     public class ClienteController : Controller
     {
-        private readonly IClienteRepositorio _clienteRepositorio;
-        // parte do principio 
-        public ClienteController(IClienteRepositorio clienteRepositorio)
+        private readonly IClienteServico _clienteServico;
+
+        public ClienteController(IClienteServico clienteServico)
         {
-            _clienteRepositorio = clienteRepositorio;
+            _clienteServico = clienteServico;
         }
 
-
-        // Incluindo os Status - 200 retorno de sucesso,204 Sem conteúdo ,400 bad Request.
-        // Foi incluido completo apenas nesse método.
-        [HttpGet(""), Produces("application/json", Type = typeof(IEnumerable<Cliente>))]
+        [HttpGet("")]
+        [Produces("application/json", Type = typeof(IEnumerable<Cliente>))]
         [ProducesResponseType(typeof(IEnumerable<Cliente>), StatusCodes.Status200OK)]
-        [ProducesResponseType(StatusCodes.Status204NoContent)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         public async Task<IActionResult> Get()
         {
-            
-            try
-            {
-                var clientes = await _clienteRepositorio.ConsultarTodosCliente();
-                if (clientes == null)
-                    return NoContent();
+            var result = await _clienteServico.ConsultarTodos().ConfigureAwait(false);
 
-                return Ok(clientes);
-            }
-            catch (Exception ex)
-            {
-                return BadRequest(new { message = ex });
-            }
+            if (result.IsFailure)
+                return BadRequest(result.Messages);
+
+            return Ok(result.Value);
         }
 
-        [HttpGet]
-        [Route("{idCliente}")]
-        [ProducesResponseType(StatusCodes.Status204NoContent)]
+        [HttpGet("{idCliente}")]
+        [ProducesResponseType(typeof(Cliente), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         public async Task<IActionResult> GetById([FromRoute] string idCliente)
         {
-            try
-            {
-                var clientes = await _clienteRepositorio.ConsultarPorId(idCliente).ConfigureAwait(false);
-                if (clientes == null)
-                    return NoContent();
+            var result = await _clienteServico.ConsultarPorId(idCliente).ConfigureAwait(false);
 
-                return Ok(clientes);
-            }
-            catch (Exception ex)
+            if (result.IsFailure)
             {
-                return BadRequest(new { message = ex });
+                if (result.Messages.Contains("Cliente não encontrado."))
+                    return NotFound(result.Messages);
+
+                return BadRequest(result.Messages);
             }
+
+            return Ok(result.Value);
         }
     }
 }

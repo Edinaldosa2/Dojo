@@ -1,9 +1,9 @@
 ﻿using DojoDDD.Api.Infrastructure;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 
 namespace DojoDDD.Api.DojoDDD.Domain
-// Melhor prática seria trocar o namespace para ser o caminho correto.
 {
     public class ProdutoRepositorio : IProdutoRepositorio
     {
@@ -14,14 +14,33 @@ namespace DojoDDD.Api.DojoDDD.Domain
             _dataStore = dataStore;
         }
 
-        public async Task<IEnumerable<Produto>> Consultar()
+        public Task<IEnumerable<Produto>> Consultar()
         {
-            return await Task.FromResult(_dataStore.Produtos).ConfigureAwait(false);
+            lock (_dataStore.SyncRoot)
+            {
+                return Task.FromResult<IEnumerable<Produto>>(_dataStore.Produtos.ToList());
+            }
         }
 
-        public async Task<Produto> ConsultarPorId(int id)
+        public Task<Produto> ConsultarPorId(int id)
         {
-            return await Task.FromResult(_dataStore.Produtos.Find(x => x.Id.Equals(id))).ConfigureAwait(false);
+            lock (_dataStore.SyncRoot)
+            {
+                var produto = _dataStore.Produtos.Find(x => x.Id == id);
+                return Task.FromResult(produto);
+            }
+        }
+
+        public Task Atualizar(Produto produto)
+        {
+            lock (_dataStore.SyncRoot)
+            {
+                var index = _dataStore.Produtos.FindIndex(x => x.Id == produto.Id);
+                if (index >= 0)
+                    _dataStore.Produtos[index] = produto;
+            }
+
+            return Task.CompletedTask;
         }
     }
 }
