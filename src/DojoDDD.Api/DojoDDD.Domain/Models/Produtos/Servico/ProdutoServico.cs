@@ -1,3 +1,4 @@
+using DojoDDD.Api.DojoDDD.Domain;
 using DojoDDD.Api.Helpers;
 using System.Collections.Generic;
 using System.Threading.Tasks;

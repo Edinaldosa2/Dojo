@@ -57,5 +57,26 @@ namespace DojoDDD.Api.Controllers
                 routeValues: new { idOrdemCompra = result.Value },
                 value: result.Value);
         }
+
+        [HttpPatch("{idOrdemCompra}/analise")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        public async Task<IActionResult> PatchEmAnalise([FromRoute] string idOrdemCompra)
+        {
+            var result = await _ordemCompraServico
+                .AlterarStatusOrdemDeCompraParaEmAnalise(idOrdemCompra)
+                .ConfigureAwait(false);
+
+            if (result.IsFailure)
+            {
+                if (result.Messages.Contains("Ordem de compra não encontrada."))
+                    return NotFound(result.Messages);
+
+                return BadRequest(result.Messages);
+            }
+
+            return Ok(result.Value);
+        }
     }
 }
