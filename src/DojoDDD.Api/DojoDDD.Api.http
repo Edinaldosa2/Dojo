@@ -1,0 +1,65 @@
+@host = http://localhost:64928
+
+### Health
+GET {{host}}/api/v1/health
+X-Correlation-Id: dojo-local-1
+
+### Live
+GET {{host}}/api/v1/health/live
+
+### Listar clientes (filtro + paginação)
+GET {{host}}/api/v1/clientes?nome=&saldoMin=100&page=1&pageSize=20&sort=nome
+
+### Cliente por id
+GET {{host}}/api/v1/clientes/1
+
+### Saldo do cliente
+GET {{host}}/api/v1/clientes/1/saldo
+
+### Atualizar nome/endereço
+PATCH {{host}}/api/v1/clientes/1
+Content-Type: application/json
+
+{
+  "nome": "Ana Silva",
+  "endereco": "Rua das Flores, 100"
+}
+
+### Listar produtos
+GET {{host}}/api/v1/produtos?descricao=&page=1&pageSize=20&sort=descricao
+
+### Produto por id
+GET {{host}}/api/v1/produtos/1
+
+### Registrar ordem (idempotente)
+POST {{host}}/api/v1/ordens-compra
+Content-Type: application/json
+Idempotency-Key: pedido-local-1
+
+{
+  "clienteId": "1",
+  "produtoId": 1,
+  "quantidadeSolicitada": 10
+}
+
+### Listar ordens
+GET {{host}}/api/v1/ordens-compra?status=Solicitado&page=1&pageSize=20&sort=-data
+
+### Ordens do cliente
+GET {{host}}/api/v1/clientes/1/ordens-compra
+
+### Ordens do produto
+GET {{host}}/api/v1/produtos/1/ordens-compra
+
+### Enviar para análise (substitua o id)
+PATCH {{host}}/api/v1/ordens-compra/{{ordemId}}/analise
+
+### Fechar
+PATCH {{host}}/api/v1/ordens-compra/{{ordemId}}/fechar
+
+### Cancelar (restaura estoque e saldo)
+PATCH {{host}}/api/v1/ordens-compra/{{ordemId}}/cancelar
+
+### Alias legado
+GET {{host}}/clientes
+GET {{host}}/produtos
